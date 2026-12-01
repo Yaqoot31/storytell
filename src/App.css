@@ -1,65 +1,52 @@
-/* App-specific styles */
+/* Story application utilities and scrollbars */
 
-/* Smooth scrolling for the whole page */
-html {
-  scroll-behavior: smooth;
-}
-
-/* Ensure sections stack properly */
 main {
   position: relative;
 }
 
-/* Custom scrollbar */
 ::-webkit-scrollbar {
   width: 8px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #1A103C;
+  background: #0a0d16;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #00D2FF;
+  background: #24304d;
   border-radius: 4px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #00B8E6;
+  background: #2563eb;
 }
 
-/* Selection color */
 ::selection {
-  background: rgba(0, 210, 255, 0.3);
-  color: #fff;
+  background: rgba(37, 99, 235, 0.35);
+  color: #f8fafc;
 }
 
-/* Focus styles */
 *:focus-visible {
-  outline: 2px solid #00D2FF;
+  outline: 2px solid #3b82f6;
   outline-offset: 2px;
 }
 
-/* Prevent text selection on interactive elements */
 button,
-[role="button"] {
+[role='button'] {
   user-select: none;
 }
 
-/* Image rendering optimization */
-img {
-  image-rendering: -webkit-optimize-contrast;
-}
-
-/* Responsive typography */
-@media (max-width: 640px) {
-  html {
-    font-size: 14px;
+@keyframes dialogueEnter {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
   }
 }
 
-@media (min-width: 1536px) {
-  html {
-    font-size: 18px;
-  }
+.dialogue-enter {
+  animation: dialogueEnter 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }

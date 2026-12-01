@@ -1,93 +1,79 @@
-import { useEffect, useRef, useLayoutEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import './App.css';
 
-// Import sections
-import HomeScene from './sections/HomeScene';
-import RoadScene from './sections/RoadScene';
-import OfficeEntranceScene from './sections/OfficeEntranceScene';
-import DeskScene from './sections/DeskScene';
+import EnvironmentBackdrop from './components/EnvironmentBackdrop';
+import ExperienceControls from './components/ExperienceControls';
+import Navigation from './components/Navigation';
+import IntroScene from './sections/IntroScene';
+import JourneyScene from './sections/JourneyScene';
+import WorkScene from './sections/WorkScene';
 import TeamScene from './sections/TeamScene';
 import ContactScene from './sections/ContactScene';
-import Navigation from './components/Navigation';
+import { playStoryTone } from './lib/sound';
 
 gsap.registerPlugin(ScrollTrigger);
 
-function App() {
-  const mainRef = useRef<HTMLDivElement>(null);
+export default function App() {
+  const [soundEnabled, setSoundEnabled] = useState(false);
+  const [reducedMotion, setReducedMotion] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  });
 
-  useLayoutEffect(() => {
-    // Wait for all sections to mount and create their ScrollTriggers
-    const timer = setTimeout(() => {
-      const pinned = ScrollTrigger.getAll()
-        .filter(st => st.vars.pin)
-        .sort((a, b) => a.start - b.start);
-      
-      const maxScroll = ScrollTrigger.maxScroll(window);
-      
-      if (!maxScroll || pinned.length === 0) return;
-
-      const pinnedRanges = pinned.map(st => ({
-        start: st.start / maxScroll,
-        end: (st.end ?? st.start) / maxScroll,
-        center: (st.start + ((st.end ?? st.start) - st.start) * 0.5) / maxScroll,
-      }));
-
-      ScrollTrigger.create({
-        snap: {
-          snapTo: (value: number) => {
-            const inPinned = pinnedRanges.some(
-              r => value >= r.start - 0.02 && value <= r.end + 0.02
-            );
-            if (!inPinned) return value;
-
-            const target = pinnedRanges.reduce(
-              (closest, r) =>
-                Math.abs(r.center - value) < Math.abs(closest - value)
-                  ? r.center
-                  : closest,
-              pinnedRanges[0]?.center ?? 0
-            );
-            return target;
-          },
-          duration: { min: 0.15, max: 0.35 },
-          delay: 0,
-          ease: 'power2.out',
-        },
-      });
-    }, 500);
-
-    return () => {
-      clearTimeout(timer);
-    };
+  useEffect(() => {
+    const media = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const onChange = (e: MediaQueryListEvent) => setReducedMotion(e.matches);
+    media.addEventListener('change', onChange);
+    return () => media.removeEventListener('change', onChange);
   }, []);
 
   useEffect(() => {
+    ScrollTrigger.refresh();
     return () => {
-      ScrollTrigger.getAll().forEach(st => st.kill());
+      ScrollTrigger.getAll().forEach((st) => st.kill());
     };
-  }, []);
+  }, [reducedMotion]);
+
+  const handleToggleSound = () => {
+    const next = !soundEnabled;
+    setSoundEnabled(next);
+    if (next) {
+      playStoryTone(true, 'click');
+    }
+  };
+
+  const handleToggleMotion = () => {
+    playStoryTone(soundEnabled, 'click');
+    setReducedMotion((prev) => !prev);
+  };
 
   return (
-    <div ref={mainRef} className="relative">
-      {/* Grain Overlay */}
-      <div className="grain-overlay" />
-      
-      {/* Navigation */}
-      <Navigation />
-      
-      {/* Sections */}
-      <main className="relative">
-        <HomeScene className="z-10" />
-        <RoadScene className="z-20" />
-        <OfficeEntranceScene className="z-30" />
-        <DeskScene className="z-40" />
-        <TeamScene className="z-50" />
-        <ContactScene className="z-60" />
+    <div className="relative min-h-screen bg-[#0A0D16] text-slate-50">
+      <EnvironmentBackdrop reducedMotion={reducedMotion} />
+
+      <Navigation
+        soundEnabled={soundEnabled}
+        onToggleSound={handleToggleSound}
+        reducedMotion={reducedMotion}
+        onToggleMotion={handleToggleMotion}
+      />
+
+      <main className="relative z-10">
+        <IntroScene reducedMotion={reducedMotion} soundEnabled={soundEnabled} />
+        <JourneyScene reducedMotion={reducedMotion} soundEnabled={soundEnabled} />
+        <WorkScene reducedMotion={reducedMotion} soundEnabled={soundEnabled} />
+        <TeamScene reducedMotion={reducedMotion} soundEnabled={soundEnabled} />
+        <ContactScene reducedMotion={reducedMotion} soundEnabled={soundEnabled} />
       </main>
+
+      <ExperienceControls
+        soundEnabled={soundEnabled}
+        onToggleSound={handleToggleSound}
+        reducedMotion={reducedMotion}
+        onToggleMotion={handleToggleMotion}
+      />
     </div>
   );
 }
-
-export default App;

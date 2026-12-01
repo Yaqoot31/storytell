@@ -1,197 +1,196 @@
-import { useRef, useLayoutEffect } from 'react';
-import { gsap } from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
-
-gsap.registerPlugin(ScrollTrigger);
+import { useEffect, useRef, useState } from 'react';
+import { Play } from 'lucide-react';
+import AnimatedCharacter from '@/components/characters/AnimatedCharacter';
+import { TEAM_PERSONAS } from '@/data/portfolioData';
+import { playStoryTone } from '@/lib/sound';
+import type { CharacterId } from '@/types/story';
 
 interface TeamSceneProps {
-  className?: string;
+  reducedMotion: boolean;
+  soundEnabled: boolean;
 }
 
-export default function TeamScene({ className = '' }: TeamSceneProps) {
-  const sectionRef = useRef<HTMLDivElement>(null);
-  const tableRef = useRef<HTMLImageElement>(null);
-  const speechBubbleRef = useRef<HTMLDivElement>(null);
+const LEADERSHIP_PILLARS = [
+  'Communication',
+  'Leadership',
+  'Collaboration',
+  'Innovation',
+];
 
-  useLayoutEffect(() => {
-    const section = sectionRef.current;
-    if (!section) return;
+export default function TeamScene({
+  reducedMotion,
+  soundEnabled,
+}: TeamSceneProps) {
+  const [selectedId, setSelectedId] = useState<CharacterId>('yaqoot');
+  const [isSyncRunning, setIsSyncRunning] = useState(false);
+  const timersRef = useRef<number[]>([]);
 
-    const ctx = gsap.context(() => {
-      const scrollTl = gsap.timeline({
-        scrollTrigger: {
-          trigger: section,
-          start: 'top top',
-          end: '+=130%',
-          pin: true,
-          scrub: 0.6,
-        },
-      });
+  const activePersona =
+    TEAM_PERSONAS.find((member) => member.id === selectedId) ?? TEAM_PERSONAS[0];
 
-      // ENTRANCE (0-30%)
-      // Table enters from bottom
-      scrollTl.fromTo(
-        tableRef.current,
-        { y: '50vh', opacity: 0 },
-        { y: 0, opacity: 1, ease: 'none' },
-        0
-      );
+  const clearTimers = () => {
+    timersRef.current.forEach((id) => window.clearTimeout(id));
+    timersRef.current = [];
+  };
 
-      // Speech bubble appears
-      scrollTl.fromTo(
-        speechBubbleRef.current,
-        { scale: 0.85, opacity: 0 },
-        { scale: 1, opacity: 1, ease: 'none' },
-        0.15
-      );
-
-      // SETTLE (30-70%): Hold positions with idle animation
-
-      // EXIT (70-100%)
-      scrollTl.fromTo(
-        speechBubbleRef.current,
-        { opacity: 1 },
-        { opacity: 0, ease: 'power2.in' },
-        0.7
-      );
-
-      scrollTl.fromTo(
-        tableRef.current,
-        { x: 0, y: 0, opacity: 1 },
-        { x: '-12vw', y: '-10vh', opacity: 0, ease: 'power2.in' },
-        0.72
-      );
-
-      // Idle animation for table during settle
-      gsap.to(tableRef.current, {
-        y: -5,
-        duration: 0.9,
-        ease: 'sine.inOut',
-        repeat: -1,
-        yoyo: true,
-      });
-    }, section);
-
-    return () => ctx.revert();
+  useEffect(() => {
+    return () => clearTimers();
   }, []);
+
+  const handleSelectCharacter = (id: CharacterId) => {
+    clearTimers();
+    setIsSyncRunning(false);
+    playStoryTone(soundEnabled, 'dialogue');
+    setSelectedId(id);
+  };
+
+  const handleRunTeamSync = () => {
+    clearTimers();
+    playStoryTone(soundEnabled, 'click');
+    setIsSyncRunning(true);
+    setSelectedId('tariq');
+
+    const t1 = window.setTimeout(() => {
+      playStoryTone(soundEnabled, 'dialogue');
+      setSelectedId('maya');
+    }, 2200);
+
+    const t2 = window.setTimeout(() => {
+      playStoryTone(soundEnabled, 'dialogue');
+      setSelectedId('yaqoot');
+    }, 4400);
+
+    const t3 = window.setTimeout(() => {
+      setIsSyncRunning(false);
+    }, 6800);
+
+    timersRef.current = [t1, t2, t3];
+  };
 
   return (
     <section
       id="team"
-      ref={sectionRef}
-      className={`section-pinned ${className}`}
-      style={{ background: 'linear-gradient(180deg, #1A103C 0%, #2B1E5A 100%)' }}
+      className="scroll-mt-16 relative py-24 lg:py-32 border-t border-white/10"
+      style={{
+        background:
+          'radial-gradient(ellipse 70% 45% at 70% 40%, rgba(245, 158, 11, 0.08), transparent 65%), linear-gradient(180deg, #090D16 0%, #0E1526 100%)',
+      }}
     >
-      {/* Decorative background elements */}
-      <div
-        className="absolute"
-        style={{
-          left: '10%',
-          top: '20%',
-          width: '200px',
-          height: '200px',
-          background: 'radial-gradient(circle, rgba(0,210,255,0.1) 0%, transparent 70%)',
-          borderRadius: '50%',
-        }}
-      />
-      <div
-        className="absolute"
-        style={{
-          right: '15%',
-          bottom: '30%',
-          width: '300px',
-          height: '300px',
-          background: 'radial-gradient(circle, rgba(0,210,255,0.08) 0%, transparent 70%)',
-          borderRadius: '50%',
-        }}
-      />
+      <div className="mx-auto max-w-[1440px] px-6 lg:px-12">
+        {/* Header */}
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
+          <div className="max-w-2xl">
+            <p className="text-sm font-medium text-blue-400 mb-3 flex items-center gap-2">
+              <span className="font-mono-tabular">Chapter 04</span>
+              <span aria-hidden="true">·</span>
+              <span>Interactive Exploration</span>
+            </p>
+            <h2 className="font-['Outfit'] text-3xl sm:text-4xl lg:text-5xl font-bold text-white mb-4">
+              Great Products Are Built by Great Teams
+            </h2>
+            <p className="text-base sm:text-lg text-slate-300 leading-relaxed">
+              Click any team member at the studio table to hear how design,
+              engineering, and project management move in sync—or play the full
+              team standup sequence.
+            </p>
+          </div>
 
-      {/* Speech Bubble */}
-      <div
-        ref={speechBubbleRef}
-        className="speech-bubble absolute z-20"
-        style={{
-          left: '50%',
-          top: '12%',
-          transform: 'translateX(-50%)',
-          maxWidth: '400px',
-        }}
-      >
-        <p className="font-['Fredoka'] text-lg md:text-2xl font-semibold text-[#2B1E5A] text-center">
-          Great products are built by great teams.
-        </p>
-      </div>
-
-      {/* Team Table Image */}
-      <img
-        ref={tableRef}
-        src="/images/team_members.png"
-        alt="Team collaboration"
-        className="absolute z-10"
-        style={{
-          left: '50%',
-          bottom: '8%',
-          transform: 'translateX(-50%)',
-          width: '80vw',
-          maxWidth: '1000px',
-          height: 'auto',
-        }}
-      />
-
-      {/* Floating icons representing collaboration */}
-      <div
-        className="absolute cloud-float"
-        style={{ left: '8%', top: '35%' }}
-      >
-        <div className="w-14 h-14 bg-white/10 backdrop-blur-sm rounded-2xl flex items-center justify-center border-2 border-[#00D2FF]/30">
-          <span className="text-2xl">💬</span>
-        </div>
-      </div>
-
-      <div
-        className="absolute cloud-float-slow"
-        style={{ right: '10%', top: '30%' }}
-      >
-        <div className="w-14 h-14 bg-white/10 backdrop-blur-sm rounded-2xl flex items-center justify-center border-2 border-[#00D2FF]/30">
-          <span className="text-2xl">🎯</span>
-        </div>
-      </div>
-
-      <div
-        className="absolute cloud-float"
-        style={{ left: '15%', bottom: '35%' }}
-      >
-        <div className="w-14 h-14 bg-white/10 backdrop-blur-sm rounded-2xl flex items-center justify-center border-2 border-[#00D2FF]/30">
-          <span className="text-2xl">🚀</span>
-        </div>
-      </div>
-
-      <div
-        className="absolute cloud-float-slow"
-        style={{ right: '12%', bottom: '40%' }}
-      >
-        <div className="w-14 h-14 bg-white/10 backdrop-blur-sm rounded-2xl flex items-center justify-center border-2 border-[#00D2FF]/30">
-          <span className="text-2xl">⭐</span>
-        </div>
-      </div>
-
-      {/* Leadership qualities text */}
-      <div
-        className="absolute flex gap-4 md:gap-8"
-        style={{
-          left: '50%',
-          bottom: '5%',
-          transform: 'translateX(-50%)',
-        }}
-      >
-        {['Communication', 'Leadership', 'Collaboration', 'Innovation'].map((quality) => (
-          <span
-            key={quality}
-            className="px-3 py-1 md:px-4 md:py-2 bg-[#00D2FF]/20 rounded-full text-[#00D2FF] text-xs md:text-sm font-medium border border-[#00D2FF]/30"
+          <button
+            type="button"
+            onClick={handleRunTeamSync}
+            className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[#2563EB] hover:bg-blue-500 text-white text-sm font-semibold transition-colors whitespace-nowrap shrink-0 self-start md:self-auto"
           >
-            {quality}
-          </span>
-        ))}
+            <Play className="w-4 h-4" />
+            <span>{isSyncRunning ? 'Playing Standup...' : 'Run Team Sync'}</span>
+          </button>
+        </div>
+
+        {/* Interactive Team Stage */}
+        <div className="story-surface-elevated rounded-3xl p-6 sm:p-8 lg:p-10">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+            {/* Left: Three Articulated Characters Around Studio Table */}
+            <div className="lg:col-span-7 relative rounded-2xl bg-[#0A0E19] border border-white/10 pt-8 pb-6 px-4 flex flex-col items-center justify-end min-h-[340px]">
+              <div className="w-full flex items-end justify-center gap-2 sm:gap-8">
+                {TEAM_PERSONAS.map((member) => {
+                  const isSelected = member.id === selectedId;
+                  return (
+                    <div
+                      key={member.id}
+                      className={`flex flex-col items-center transition-opacity duration-200 ${
+                        isSelected ? 'opacity-100' : 'opacity-75 hover:opacity-100'
+                      }`}
+                    >
+                      <AnimatedCharacter
+                        character={member.id}
+                        pose={isSelected ? member.pose : 'stand'}
+                        expression={isSelected ? member.expression : 'neutral'}
+                        isTalking={isSelected}
+                        facing={member.id === 'tariq' ? 'left' : 'right'}
+                        size={195}
+                        reducedMotion={reducedMotion}
+                        label={`Select ${member.name}, ${member.role}`}
+                        onClick={() => handleSelectCharacter(member.id)}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => handleSelectCharacter(member.id)}
+                        className={`mt-2 px-3 py-1 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap ${
+                          isSelected
+                            ? 'bg-[#2563EB] text-white'
+                            : 'text-slate-300 hover:text-white bg-white/5'
+                        }`}
+                      >
+                        {member.name}
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Collaborative Table Bar */}
+              <div
+                aria-hidden="true"
+                className="mt-4 w-full max-w-xl h-2 rounded-full bg-gradient-to-r from-transparent via-blue-500/40 to-transparent"
+              />
+            </div>
+
+            {/* Right: Selected Character Dialogue & Leadership Context */}
+            <div className="lg:col-span-5 flex flex-col justify-between space-y-6">
+              <div
+                key={activePersona.id}
+                className="dialogue-enter rounded-2xl bg-[#0D1322] border border-white/12 p-6 sm:p-7"
+              >
+                <p className="text-xs text-slate-400 mb-2 flex items-center gap-2">
+                  <span className="font-semibold text-amber-400">
+                    {activePersona.name}
+                  </span>
+                  <span aria-hidden="true">·</span>
+                  <span>{activePersona.role}</span>
+                </p>
+
+                <blockquote className="font-['Outfit'] text-xl sm:text-2xl font-semibold text-white leading-snug mb-4">
+                  &ldquo;{activePersona.quote}&rdquo;
+                </blockquote>
+
+                <p className="text-sm sm:text-base text-slate-300 leading-relaxed mb-5">
+                  {activePersona.detail}
+                </p>
+
+                <p className="text-xs font-medium text-blue-400 pt-4 border-t border-white/10">
+                  Focus Pillar: {activePersona.pillar}
+                </p>
+              </div>
+
+              {/* Leadership Pillars — Clean Typographic Row */}
+              <div className="pt-2">
+                <p className="text-xs text-slate-400 mb-2">Core Team Values</p>
+                <p className="text-sm sm:text-base font-medium text-slate-100">
+                  {LEADERSHIP_PILLARS.join(' · ')}
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
   );
